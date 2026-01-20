@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAQ 정보 관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div id="app" class="h-screen flex flex-col">
+    <!-- 헤더 -->
+    <div class="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-bold text-gray-900">FAQ 정보 관리</h1>
+        <div class="text-sm text-gray-500">HOME &gt; 관리자 &gt; FAQ관리 &gt; <span class="font-medium text-gray-900">FAQ정보</span></div>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-6 py-6">
+      <!-- 검색 조건 -->
+      <div class="bg-white rounded-lg border border-gray-200 p-5 mb-6">
+        <h2 class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <span class="w-1 h-4 bg-blue-500 rounded"></span>검색 조건
+        </h2>
+        
+        <div class="space-y-4">
+          <div class="flex gap-3 items-end">
+            <div class="flex-1">
+              <label class="block text-sm text-gray-600 mb-1">검색어</label>
+              <input
+                type="text"
+                id="searchKeyword"
+                placeholder="제품코드 또는 FAQ 제목을 입력하세요"
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+            <button onclick="handleSearch()" class="px-6 py-2 bg-blue-500 text-white rounded text-sm font-medium hover:bg-blue-600">
+              검색
+            </button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">대분류</label>
+              <select id="filterMajorCategory" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+                <option value="008043">스마트폰</option>
+                <option value="008044">태블릿PC</option>
+                <option value="008002">노트북</option>
+                <option value="008003">프린터</option>
+                <option value="008004">모니터</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">분류</label>
+              <select id="filterSubCategory" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">대그룹</label>
+              <select id="filterMajorGroup" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">그룹</label>
+              <select id="filterGroup" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ 목록 -->
+      <div class="bg-white rounded-lg border border-gray-200 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+            <span class="w-1 h-4 bg-green-500 rounded"></span>FAQ 목록 (<span id="faqCount">10</span>)
+          </h2>
+          <div class="flex gap-2">
+            <button
+              onclick="handleDeleteSelected()"
+              id="deleteBtn"
+              class="px-3 py-1.5 border border-gray-300 text-gray-400 rounded text-xs font-medium"
+            >
+              선택 삭제
+            </button>
+            <button
+              onclick="handleNewFaq()"
+              class="px-3 py-1.5 bg-blue-500 text-white rounded text-xs font-medium hover:bg-blue-600"
+            >
+              + 신규등록
+            </button>
+          </div>
+        </div>
+
+        <div class="border border-gray-200 rounded overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="w-10 py-3 px-3 border-b border-gray-200">
+                  <input
+                    type="checkbox"
+                    id="selectAll"
+                    onchange="handleSelectAll()"
+                    class="w-4 h-4 rounded cursor-pointer"
+                  />
+                </th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b w-28">등록일</th>
+                <th class="py-3 px-3 text-left text-gray-600 border-b">제목</th>
+                <th class="py-3 px-3 text-center text-gray-600 border-b w-20">조회</th>
+              </tr>
+            </thead>
+            <tbody id="faqTableBody">
+              <!-- FAQ 목록이 여기에 동적으로 표시됩니다 -->
+            </tbody>
+          </table>
+
+          <div id="emptyState" class="text-center py-12 text-gray-400 hidden">
+            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p class="text-sm">등록된 FAQ가 없습니다</p>
+            <p class="text-xs mt-1">[신규등록] 버튼을 클릭하여 FAQ를 추가하세요</p>
+          </div>
+        </div>
+
+        <!-- 페이지네이션 -->
+        <div class="flex items-center justify-between mt-4">
+          <span class="text-sm text-gray-500">총 <span id="totalCount">10</span>건</span>
+          <div id="pagination" class="flex items-center gap-1">
+            <!-- 페이지네이션 버튼이 여기에 동적으로 표시됩니다 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ 상세/등록 모달 -->
+  <div id="detailModal" class="fixed inset-0 bg-black/50 modal-backdrop items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col m-4">
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-gray-800" id="modalTitle">FAQ 상세/수정</h3>
+        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+      </div>
+      
+      <div class="flex-1 overflow-y-auto p-6 space-y-6">
+        <!-- 분류 선택 -->
+        <div class="bg-white rounded-lg border border-gray-200 p-5">
+          <h4 class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-4 bg-blue-500 rounded"></span>분류 선택
+          </h4>
+          <div class="grid grid-cols-4 gap-3">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">대분류 <span class="text-red-500">*</span></label>
+              <select id="formMajorCategory" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+                <option value="008043">스마트폰</option>
+                <option value="008044">태블릿PC</option>
+                <option value="008002">노트북</option>
+                <option value="008003">프린터</option>
+                <option value="008004">모니터</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">분류</label>
+              <select id="formSubCategory" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">대그룹</label>
+              <select id="formMajorGroup" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">그룹</label>
+              <select id="formGroup" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none">
+                <option value="">선택하세요</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ 내용 -->
+        <div class="bg-white rounded-lg border border-gray-200 p-5">
+          <h4 class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-4 bg-green-500 rounded"></span>FAQ 내용
+          </h4>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">제목 <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="formTitle"
+                placeholder="FAQ 제목을 입력하세요"
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">내용 <span class="text-red-500">*</span></label>
+              <textarea
+                id="formContent"
+                placeholder="FAQ 내용을 입력하세요"
+                rows="10"
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 resize-none focus:outline-none"
+              ></textarea>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 mb-1">검색 키워드</label>
+              <input
+                type="text"
+                id="formKeywords"
+                placeholder="검색용 키워드를 쉼표로 구분하여 입력하세요"
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+              <p class="text-xs text-gray-400 mt-1">예: 윈도우, 설치, 오류</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 연관정보 -->
+        <div class="bg-white rounded-lg border border-gray-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+              <span class="w-1 h-4 bg-orange-500 rounded"></span>연관정보
+            </h4>
+            <button onclick="addRelatedInfoRow()" class="px-3 py-1.5 bg-blue-500 text-white rounded text-xs font-medium hover:bg-blue-600">
+              + 행추가
+            </button>
+          </div>
+          
+          <div class="border border-gray-200 rounded overflow-hidden">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="py-2 px-3 text-left text-gray-600 border-b w-10"></th>
+                  <th class="py-2 px-3 text-left text-gray-600 border-b">자재코드</th>
+                  <th class="py-2 px-3 text-left text-gray-600 border-b">FAQ 분류</th>
+                  <th class="py-2 px-3 text-left text-gray-600 border-b">운영체제</th>
+                  <th class="py-2 px-3 text-left text-gray-600 border-b">FAQ 그룹</th>
+                  <th class="py-2 px-3 text-left text-gray-600 border-b">사용구분</th>
+                </tr>
+              </thead>
+              <tbody id="relatedInfoTableBody">
+                <!-- 연관정보 행들이 여기에 동적으로 표시됩니다 -->
+              </tbody>
+            </table>
+            
+            <div id="relatedInfoEmptyState" class="text-center py-8 text-gray-400">
+              <p class="text-sm">등록된 연관정보가 없습니다</p>
+              <p class="text-xs mt-1">[행추가] 버튼을 클릭하여 연관정보를 추가하세요</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 첨부파일 -->
+        <div class="bg-white rounded-lg border border-gray-200 p-5">
+          <h4 class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+            <span class="w-1 h-4 bg-purple-500 rounded"></span>첨부파일
+          </h4>
+          <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors">
+            <svg class="w-10 h-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <span class="text-sm text-gray-500">클릭하여 파일 선택 또는 드래그 앤 드롭</span>
+            <span class="text-xs text-gray-400 mt-1">이미지, 문서 파일 첨부 가능</span>
+            <input type="file" class="hidden" multiple />
+          </label>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-gray-50 shrink-0">
+        <button id="deleteModalBtn" onclick="handleDeleteFaq()" class="px-4 py-2 border border-red-500 text-red-500 rounded text-sm font-medium hover:bg-red-50 hidden">
+          삭제
+        </button>
+        <div id="deleteModalPlaceholder"></div>
+        <div class="flex gap-2">
+          <button 
+            onclick="closeModal()"
+            class="px-4 py-2 border border-gray-300 text-gray-700 rounded text-sm font-medium hover:bg-white"
+          >
+            취소
+          </button>
+          <button id="submitBtn" onclick="handleSubmit()" class="px-6 py-2 bg-blue-500 text-white rounded text-sm font-medium hover:bg-blue-600">
+            등록
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 상태 관리
+    const state = {
+      searchKeyword: '',
+      filters: {
+        majorCategory: '',
+        subCategory: '',
+        majorGroup: '',
+        group: ''
+      },
+      faqList: [
+        { id: 1, date: '2003-09-22', title: 'Win2k/XP : 부팅된 상태에서 파티션 설정하는 방법(파티션 삭제)', views: 167 },
+        { id: 2, date: '2004-04-23', title: 'Win2000 : 서비스팩4 설치후 Actvie X 보안 문구 뜰 경우 조치사항', views: 135 },
+        { id: 3, date: '2003-09-24', title: 'WinMe/Win2k/XP : 고급전원관리 기능 사용하는 방법', views: 274 },
+        { id: 4, date: '2003-03-27', title: 'Digital Out이 작동 안 될때', views: 217 },
+        { id: 5, date: '2004-04-23', title: '인터넷 익스플로러에서 이미지(사진/그림)이 깨져 보일 경우', views: 530 },
+        { id: 6, date: '2004-04-23', title: '노트북에 Fn키와 조합되는 일부 특수키가 계속입력되었을 경우', views: 563 },
+        { id: 7, date: '2004-04-23', title: 'Microsoft VM(자바버추얼머신)이 설치되어 있는지 확인방법', views: 173 },
+        { id: 8, date: '2004-04-23', title: 'WinXP : 실시간 동영상을 끊김없이 감상하기', views: 405 },
+        { id: 9, date: '2004-04-23', title: '"메이플 스토리" 라는 온라인게임 접속시 화면이 검게 나오고 작동안될때', views: 403 },
+        { id: 10, date: '2004-04-23', title: 'Win98/ME : "mprexe때문에 user.exe에 오류가 발생했습니다" 발생시 조치사항', views: 71 },
+      ],
+      selectedFaqs: [],
+      currentPage: 1,
+      itemsPerPage: 10,
+      editingFaq: null,
+      faqForm: {
+        majorCategory: '',
+        subCategory: '',
+        majorGroup: '',
+        group: '',
+        title: '',
+        content: '',
+        keywords: ''
+      },
+      relatedInfoList: []
+    };
+
+    // 초기화
+    function init() {
+      renderFaqList();
+      renderPagination();
+      updateCounts();
+    }
+
+    // 연관정보 행 렌더링
+    function renderRelatedInfoTable() {
+      const tbody = document.getElementById('relatedInfoTableBody');
+      const emptyState = document.getElementById('relatedInfoEmptyState');
+      
+      if (state.relatedInfoList.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.style.display = 'block';
+        return;
+      }
+      
+      emptyState.style.display = 'none';
+      tbody.innerHTML = state.relatedInfoList.map((info, index) => `
+        <tr class="border-b border-gray-100 hover:bg-gray-50">
+          <td class="py-2 px-3 text-center">
+            <button onclick="removeRelatedInfoRow(${index})" class="text-red-500 hover:text-red-700 text-sm font-bold">
+              ×
+            </button>
+          </td>
+          <td class="py-2 px-3">
+            <input
+              type="text"
+              value="${info.materialCode}"
+              onchange="updateRelatedInfo(${index}, 'materialCode', this.value)"
+              placeholder="자재코드"
+              class="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none"
+            />
+          </td>
+          <td class="py-2 px-3">
+            <select
+              onchange="updateRelatedInfo(${index}, 'faqCategory', this.value)"
+              class="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none"
+            >
+              <option value="" ${info.faqCategory === '' ? 'selected' : ''}>선택하세요</option>
+              <option value="자재코드" ${info.faqCategory === '자재코드' ? 'selected' : ''}>자재코드</option>
+            </select>
+          </td>
+          <td class="py-2 px-3">
+            <select
+              onchange="updateRelatedInfo(${index}, 'os', this.value)"
+              class="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none"
+            >
+              <option value="" ${info.os === '' ? 'selected' : ''}>선택하세요</option>
+              <option value="소프트웨어" ${info.os === '소프트웨어' ? 'selected' : ''}>소프트웨어</option>
+              <option value="운영체제" ${info.os === '운영체제' ? 'selected' : ''}>운영체제</option>
+            </select>
+          </td>
+          <td class="py-2 px-3">
+            <select
+              onchange="updateRelatedInfo(${index}, 'faqGroup', this.value)"
+              class="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none"
+            >
+              <option value="" ${info.faqGroup === '' ? 'selected' : ''}>선택하세요</option>
+              <option value="WINDOWS XP" ${info.faqGroup === 'WINDOWS XP' ? 'selected' : ''}>WINDOWS XP</option>
+              <option value="WINDOWS 2000" ${info.faqGroup === 'WINDOWS 2000' ? 'selected' : ''}>WINDOWS 2000</option>
+              <option value="WINDOWS 7" ${info.faqGroup === 'WINDOWS 7' ? 'selected' : ''}>WINDOWS 7</option>
+              <option value="WINDOWS 10" ${info.faqGroup === 'WINDOWS 10' ? 'selected' : ''}>WINDOWS 10</option>
+            </select>
+          </td>
+          <td class="py-2 px-3">
+            <select
+              onchange="updateRelatedInfo(${index}, 'usageType', this.value)"
+              class="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none"
+            >
+              <option value="" ${info.usageType === '' ? 'selected' : ''}>선택하세요</option>
+              <option value="사용방법" ${info.usageType === '사용방법' ? 'selected' : ''}>사용방법</option>
+              <option value="사용관련" ${info.usageType === '사용관련' ? 'selected' : ''}>사용관련</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 연관정보 행 추가
+    function addRelatedInfoRow() {
+      state.relatedInfoList.push({
+        materialCode: '',
+        faqCategory: '',
+        os: '',
+        faqGroup: '',
+        usageType: ''
+      });
+      renderRelatedInfoTable();
+    }
+
+    // 연관정보 행 삭제
+    function removeRelatedInfoRow(index) {
+      if (confirm('이 연관정보를 삭제하시겠습니까?')) {
+        state.relatedInfoList.splice(index, 1);
+        renderRelatedInfoTable();
+      }
+    }
+
+    // 연관정보 업데이트
+    function updateRelatedInfo(index, field, value) {
+      if (state.relatedInfoList[index]) {
+        state.relatedInfoList[index][field] = value;
+      }
+    }
+
+    // FAQ 목록 렌더링
+    function renderFaqList() {
+      const tbody = document.getElementById('faqTableBody');
+      const emptyState = document.getElementById('emptyState');
+      
+      const start = (state.currentPage - 1) * state.itemsPerPage;
+      const end = start + state.itemsPerPage;
+      const paginatedList = state.faqList.slice(start, end);
+
+      if (state.faqList.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      
+      tbody.innerHTML = paginatedList.map(faq => `
+        <tr class="border-b border-gray-100 hover:bg-gray-50 cursor-pointer" onclick="handleViewFaq(${faq.id})">
+          <td class="py-3 px-3 text-center" onclick="event.stopPropagation()">
+            <input
+              type="checkbox"
+              class="faq-checkbox w-4 h-4 rounded cursor-pointer"
+              data-id="${faq.id}"
+              onchange="handleSelectFaq(${faq.id})"
+              ${state.selectedFaqs.includes(faq.id) ? 'checked' : ''}
+            />
+          </td>
+          <td class="py-3 px-3 text-gray-500">${faq.date}</td>
+          <td class="py-3 px-3 text-blue-600 hover:text-blue-800 hover:underline">${faq.title}</td>
+          <td class="py-3 px-3 text-center text-gray-500">${faq.views}</td>
+        </tr>
+      `).join('');
+
+      updateSelectAllCheckbox();
+      updateDeleteButton();
+    }
+
+    // 페이지네이션 렌더링
+    function renderPagination() {
+      const totalPages = Math.ceil(state.faqList.length / state.itemsPerPage);
+      const pagination = document.getElementById('pagination');
+      
+      const start = Math.max(1, state.currentPage - 2);
+      const end = Math.min(totalPages, state.currentPage + 2);
+      
+      let html = `
+        <button
+          onclick="goToPage(1)"
+          ${state.currentPage === 1 ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${state.currentPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}"
+        >
+          &laquo;
+        </button>
+        <button
+          onclick="goToPage(${state.currentPage - 1})"
+          ${state.currentPage === 1 ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${state.currentPage === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}"
+        >
+          &lt;
+        </button>
+      `;
+
+      for (let i = start; i <= end; i++) {
+        html += `
+          <button
+            onclick="goToPage(${i})"
+            class="px-2 py-1 text-xs rounded ${i === state.currentPage ? 'bg-blue-500 text-white' : 'text-gray-600 hover:bg-gray-100'}"
+          >
+            ${i}
+          </button>
+        `;
+      }
+
+      html += `
+        <button
+          onclick="goToPage(${state.currentPage + 1})"
+          ${state.currentPage === totalPages ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${state.currentPage === totalPages ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}"
+        >
+          &gt;
+        </button>
+        <button
+          onclick="goToPage(${totalPages})"
+          ${state.currentPage === totalPages ? 'disabled' : ''}
+          class="px-2 py-1 text-xs rounded ${state.currentPage === totalPages ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}"
+        >
+          &raquo;
+        </button>
+      `;
+
+      pagination.innerHTML = html;
+    }
+
+    // 페이지 이동
+    function goToPage(page) {
+      const totalPages = Math.ceil(state.faqList.length / state.itemsPerPage);
+      if (page < 1 || page > totalPages) return;
+      state.currentPage = page;
+      state.selectedFaqs = [];
+      renderFaqList();
+      renderPagination();
+    }
+
+    // 카운트 업데이트
+    function updateCounts() {
+      document.getElementById('faqCount').textContent = state.faqList.length;
+      document.getElementById('totalCount').textContent = state.faqList.length;
+    }
+
+    // 전체 선택 체크박스 업데이트
+    function updateSelectAllCheckbox() {
+      const selectAll = document.getElementById('selectAll');
+      const start = (state.currentPage - 1) * state.itemsPerPage;
+      const end = start + state.itemsPerPage;
+      const currentPageIds = state.faqList.slice(start, end).map(f => f.id);
+      
+      selectAll.checked = currentPageIds.length > 0 && 
+        currentPageIds.every(id => state.selectedFaqs.includes(id));
+    }
+
+    // 삭제 버튼 업데이트
+    function updateDeleteButton() {
+      const deleteBtn = document.getElementById('deleteBtn');
+      if (state.selectedFaqs.length > 0) {
+        deleteBtn.className = 'px-3 py-1.5 border border-red-500 text-red-500 rounded text-xs font-medium hover:bg-red-50 cursor-pointer';
+      } else {
+        deleteBtn.className = 'px-3 py-1.5 border border-gray-300 text-gray-400 rounded text-xs font-medium cursor-not-allowed';
+      }
+    }
+
+    // FAQ 선택
+    function handleSelectFaq(id) {
+      if (state.selectedFaqs.includes(id)) {
+        state.selectedFaqs = state.selectedFaqs.filter(i => i !== id);
+      } else {
+        state.selectedFaqs.push(id);
+      }
+      updateSelectAllCheckbox();
+      updateDeleteButton();
+    }
+
+    // 전체 선택
+    function handleSelectAll() {
+      const start = (state.currentPage - 1) * state.itemsPerPage;
+      const end = start + state.itemsPerPage;
+      const currentPageIds = state.faqList.slice(start, end).map(f => f.id);
+      
+      const allSelected = currentPageIds.every(id => state.selectedFaqs.includes(id));
+      
+      if (allSelected) {
+        state.selectedFaqs = state.selectedFaqs.filter(id => !currentPageIds.includes(id));
+      } else {
+        currentPageIds.forEach(id => {
+          if (!state.selectedFaqs.includes(id)) {
+            state.selectedFaqs.push(id);
+          }
+        });
+      }
+      
+      renderFaqList();
+    }
+
+    // FAQ 상세 보기
+    function handleViewFaq(id) {
+      const faq = state.faqList.find(f => f.id === id);
+      if (!faq) return;
+
+      state.editingFaq = faq;
+      state.faqForm = {
+        majorCategory: '008002',
+        subCategory: '',
+        majorGroup: '',
+        group: '',
+        title: faq.title,
+        content: 'FAQ 상세 내용이 여기에 표시됩니다...',
+        keywords: ''
+      };
+      
+      // 샘플 연관정보 로드
+      state.relatedInfoList = [
+        {
+          materialCode: 'PCO090915',
+          faqCategory: '자재코드',
+          os: '소프트웨어',
+          faqGroup: 'WINDOWS XP',
+          usageType: '사용방법'
+        },
+        {
+          materialCode: 'PCO090914',
+          faqCategory: '자재코드',
+          os: '운영체제',
+          faqGroup: 'WINDOWS 2000',
+          usageType: '사용관련'
+        }
+      ];
+
+      document.getElementById('modalTitle').textContent = 'FAQ 상세/수정';
+      document.getElementById('formMajorCategory').value = state.faqForm.majorCategory;
+      document.getElementById('formSubCategory').value = state.faqForm.subCategory;
+      document.getElementById('formMajorGroup').value = state.faqForm.majorGroup;
+      document.getElementById('formGroup').value = state.faqForm.group;
+      document.getElementById('formTitle').value = state.faqForm.title;
+      document.getElementById('formContent').value = state.faqForm.content;
+      document.getElementById('formKeywords').value = state.faqForm.keywords;
+      document.getElementById('submitBtn').textContent = '수정';
+      document.getElementById('deleteModalBtn').classList.remove('hidden');
+      document.getElementById('deleteModalPlaceholder').style.display = 'none';
+
+      renderRelatedInfoTable();
+      
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.getElementById('detailModal').classList.add('flex');
+    }
+
+    // 신규 등록
+    function handleNewFaq() {
+      state.editingFaq = null;
+      state.faqForm = {
+        majorCategory: '',
+        subCategory: '',
+        majorGroup: '',
+        group: '',
+        title: '',
+        content: '',
+        keywords: ''
+      };
+      
+      state.relatedInfoList = [];
+
+      document.getElementById('modalTitle').textContent = 'FAQ 신규등록';
+      document.getElementById('formMajorCategory').value = '';
+      document.getElementById('formSubCategory').value = '';
+      document.getElementById('formMajorGroup').value = '';
+      document.getElementById('formGroup').value = '';
+      document.getElementById('formTitle').value = '';
+      document.getElementById('formContent').value = '';
+      document.getElementById('formKeywords').value = '';
+      document.getElementById('submitBtn').textContent = '등록';
+      document.getElementById('deleteModalBtn').classList.add('hidden');
+      document.getElementById('deleteModalPlaceholder').style.display = 'block';
+
+      renderRelatedInfoTable();
+      
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.getElementById('detailModal').classList.add('flex');
+    }
+
+    // 모달 닫기
+    function closeModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.getElementById('detailModal').classList.remove('flex');
+    }
+
+    // 선택 삭제
+    function handleDeleteSelected() {
+      if (state.selectedFaqs.length === 0) return;
+      
+      if (confirm(`선택한 ${state.selectedFaqs.length}개의 FAQ를 삭제하시겠습니까?`)) {
+        state.faqList = state.faqList.filter(f => !state.selectedFaqs.includes(f.id));
+        state.selectedFaqs = [];
+        
+        // 현재 페이지가 빈 페이지가 되면 이전 페이지로
+        const totalPages = Math.ceil(state.faqList.length / state.itemsPerPage);
+        if (state.currentPage > totalPages && totalPages > 0) {
+          state.currentPage = totalPages;
+        }
+        
+        renderFaqList();
+        renderPagination();
+        updateCounts();
+      }
+    }
+
+    // FAQ 삭제 (모달 내)
+    function handleDeleteFaq() {
+      if (!state.editingFaq) return;
+      
+      if (confirm('이 FAQ를 삭제하시겠습니까?')) {
+        state.faqList = state.faqList.filter(f => f.id !== state.editingFaq.id);
+        closeModal();
+        renderFaqList();
+        renderPagination();
+        updateCounts();
+      }
+    }
+
+    // 제출
+    function handleSubmit() {
+      const title = document.getElementById('formTitle').value.trim();
+      const content = document.getElementById('formContent').value.trim();
+      const majorCategory = document.getElementById('formMajorCategory').value;
+
+      if (!majorCategory) {
+        alert('대분류를 선택해주세요.');
+        return;
+      }
+      if (!title) {
+        alert('제목을 입력해주세요.');
+        return;
+      }
+      if (!content) {
+        alert('내용을 입력해주세요.');
+        return;
+      }
+
+      if (state.editingFaq) {
+        // 수정
+        const faq = state.faqList.find(f => f.id === state.editingFaq.id);
+        if (faq) {
+          faq.title = title;
+        }
+        alert('FAQ가 수정되었습니다.');
+      } else {
+        // 등록
+        const newFaq = {
+          id: Math.max(...state.faqList.map(f => f.id), 0) + 1,
+          date: new Date().toISOString().split('T')[0],
+          title: title,
+          views: 0
+        };
+        state.faqList.unshift(newFaq);
+        alert('FAQ가 등록되었습니다.');
+      }
+
+      closeModal();
+      renderFaqList();
+      renderPagination();
+      updateCounts();
+    }
+
+    // 검색
+    function handleSearch() {
+      const keyword = document.getElementById('searchKeyword').value.trim();
+      alert('검색 기능: "' + keyword + '" 로 검색합니다.');
+    }
+
+    // 모달 외부 클릭시 닫기
+    document.getElementById('detailModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    });
+
+    // 초기화 실행
+    init();
+  </script>
+</body>
+</html>
